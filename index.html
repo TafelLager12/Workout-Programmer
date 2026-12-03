@@ -152,7 +152,7 @@ function mkList(root,onPick,rand){
 }
 function textOf(date,day,warm,blocks,omitEmpty){
  const w=S.warm.find(x=>x[0]===warm);let t=`${date.replace(/-/g,"")}\n\n*${day}*\n\n`;if(w||warm||!omitEmpty){t+="*Warm-Up*\n";if(w)t+=`${w[0]}\n${w[1]}\n${w[2]}\n`;else if(warm)t+=warm+"\n";t+="\n"}
- for(const b of blocks){if(!b.items.some(i=>i.mov)&&!b.fmt)continue;t+=`*${b.type||"Workout"}*\n`;if(b.fmt)t+=b.fmt+"\n";for(const i of b.items){if(i.lab)t+=i.lab+"\n";if(i.mov)t+=[i.reps,i.mov,i.weight].filter(Boolean).join(" ")+"\n"}t+="\n"}
+ for(const b of blocks){if(!b.items.some(i=>i.mov)&&!b.fmt)continue;t+=`*${b.type||"Workout"}*\n`;if(b.fmt){let f=b.fmt;if(omitEmpty){const v=blockMin(b);if(v!=null){const r=rd(v),st=[...f.matchAll(/(\d+(?:\.\d+)?)\s*-?\s*min/gi)].some(m=>Math.abs(+m[1]-v)<.05);if(!st){const L=f.split("\n");L[0]+=" ~"+r+" min";f=L.join("\n")}}}t+=f+"\n"}for(const i of b.items){if(i.lab)t+=i.lab+"\n";if(i.mov)t+=[i.reps,i.mov,i.weight].filter(Boolean).join(" ")+"\n"}t+="\n"}
  return t.trim()}
 function rowsToBlocks(rows){const bl=[];let last="";for(const r of rows){if(!bl.length||r[2]!==last){bl.push({type:r[2],fmt:r[3],items:[]});last=r[2]}else if(r[3]&&r[3]!==bl[bl.length-1].fmt){const b=bl[bl.length-1];if(!b.fmt&&!b.items.length)b.fmt=r[3];else b.items.push({mov:"",reps:"",weight:"",lab:r[3]})}if(r[4])bl[bl.length-1].items.push({mov:r[4],reps:r[5],weight:r[6]})}return bl}
 function prevText(){const cur=blk(),all=S.log.filter(r=>r[1]===P.day&&r[0]<P.date),same=all.filter(r=>(r[8]||"")===cur),rows=same.length?same:all,d=rows.map(r=>r[0]).sort().pop();if(!d)return"No earlier "+P.day+" logged.";const g=wkGroups(rows.filter(x=>x[0]===d))[0].rows;return(same.length?"":"(No earlier "+cur+" "+P.day+" yet. Showing the latest "+P.day+".)\n\n")+textOf(d,P.day,g[0][7],rowsToBlocks(g))}
@@ -170,6 +170,7 @@ function estMin(t,nm){t=String(t||"");nm=Math.max(1,nm||1);let m;
  if(m=t.match(/time\s*cap[:\s]*(\d+)/i))return +m[1];
  if(m=t.match(/(\d+)\s*rounds?\s*emom\b/i))return mult?+m[1]*mult:null;
  return null}
+function blockMin(b){const o=parseFloat(b.mins);return(b.mins!==""&&b.mins!=null&&isFinite(o))?o:estMin(b.fmt+"\n"+b.items.filter(i=>i.lab).map(i=>i.lab).join("\n"),b.items.filter(i=>i.mov).length)}
 function tm(){const el=$("#tm");if(!el)return;let tot=0,unk=0;
  const w=S.warm.find(x=>x[0]===P.warm),ws=$("#wtm");
  if(w){const v=estMin(w[1]);if(v==null)unk++;else tot+=v;if(ws)ws.textContent=v==null?"Warm-up time unknown":"Warm-up ≈ "+rd(v)+" min"}else if(ws)ws.textContent="";
